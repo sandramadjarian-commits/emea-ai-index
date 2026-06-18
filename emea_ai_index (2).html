@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EMEA Digital-Native & AI Investment Index 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:#F7F8FA;color:#0F172A;font-size:13px;line-height:1.5}
+/* Header */
+#hdr{background:#0F172A;color:#fff;padding:18px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+#hdr h1{font-size:17px;font-weight:600;letter-spacing:-.2px}
+#hdr p{font-size:12px;color:#94A3B8;margin-top:2px}
+.hpill{background:#1E293B;border-radius:6px;padding:6px 14px;text-align:center;white-space:nowrap}
+.hpill .v{font-size:18px;font-weight:700;color:#fff}
+.hpill .l{font-size:10px;color:#64748B;margin-top:1px}
+.hpills{display:flex;gap:8px}
+/* Context bar */
+#ctx{background:#1E3A5F;color:#BFD7F4;font-size:11px;padding:7px 28px;display:flex;gap:16px;flex-wrap:wrap}
+#ctx span::before{content:'▸ ';opacity:.6}
+/* Layout */
+#app{display:grid;grid-template-columns:300px 1fr;gap:0;min-height:calc(100vh - 100px)}
+/* Left panel */
+#left{background:#fff;border-right:1px solid #E2E8F0;display:flex;flex-direction:column;overflow-y:auto;max-height:calc(100vh - 100px)}
+.panel-sec{padding:14px 16px;border-bottom:1px solid #F1F5F9}
+.sec-lbl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:#64748B;margin-bottom:10px}
+/* Sliders */
+.sl-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.sl-dot{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+.sl-name{font-size:11px;font-weight:500;color:#0F172A;min-width:86px}
+.sl-row input[type=range]{flex:1;height:3px;cursor:pointer;accent-color:#378ADD}
+.sl-pct{font-size:11px;font-weight:600;min-width:30px;text-align:right;color:#0F172A}
+/* Ranking */
+#rank-list{flex:1;overflow-y:auto}
+.rrow{display:flex;align-items:center;gap:6px;padding:7px 16px;cursor:pointer;border-bottom:1px solid #F8FAFC;transition:background .1s}
+.rrow:hover,.rrow.sel{background:#F0F7FF}
+.rn{font-size:11px;min-width:18px;text-align:right;color:#94A3B8;font-weight:500}
+.rn.top{color:#0F172A;font-weight:700}
+.rc{font-size:12px;min-width:98px;flex-shrink:0;color:#0F172A;font-weight:500}
+.rtag{font-size:9px;padding:1px 5px;border-radius:10px;white-space:nowrap}
+.bw{flex:1;height:13px;background:#F1F5F9;border-radius:3px;overflow:hidden;display:flex}
+.bs{height:100%}
+.rs{font-size:11px;font-weight:700;min-width:26px;text-align:right;color:#0F172A}
+/* Right panel */
+#right{padding:20px 24px;overflow-y:auto;max-height:calc(100vh - 100px);display:flex;flex-direction:column;gap:20px}
+/* Chart container */
+#chart-wrap{background:#fff;border-radius:10px;border:1px solid #E2E8F0;padding:20px}
+#chart-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+#chart-hdr h2{font-size:14px;font-weight:600}
+#chart-hdr p{font-size:11px;color:#64748B;margin-top:2px}
+.q-labels{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:12px}
+.q-label{font-size:10px;padding:4px 10px;border-radius:4px;font-weight:500;text-align:center}
+#canvas-wrap{position:relative;width:100%;aspect-ratio:1/0.85}
+/* Detail panel */
+#detail{background:#fff;border-radius:10px;border:1px solid #E2E8F0;padding:20px}
+#detail-placeholder{color:#94A3B8;font-size:13px;text-align:center;padding:20px 0}
+.d-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #F1F5F9}
+.d-name{font-size:18px;font-weight:700}
+.d-score-big{font-size:36px;font-weight:700;line-height:1}
+.d-score-lbl{font-size:11px;color:#64748B;margin-top:2px;text-align:right}
+.p-row{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.p-score{font-size:11px;font-weight:600;min-width:36px;color:#0F172A}
+.p-name{font-size:12px;color:#0F172A;min-width:140px;flex-shrink:0}
+.p-bar-wrap{flex:1;height:8px;background:#F1F5F9;border-radius:3px;overflow:hidden}
+.p-bar{height:100%;border-radius:3px;transition:width .3s}
+.p-contrib{font-size:10px;color:#94A3B8;min-width:50px;text-align:right}
+.d-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.d-card{background:#F8FAFC;border-radius:7px;padding:12px 14px;font-size:12px;color:#334155;line-height:1.6}
+.d-card strong{color:#0F172A;display:block;margin-bottom:4px;font-size:12px}
+/* Legend */
+.leg-item{display:flex;align-items:center;gap:5px;font-size:11px;color:#64748B}
+.leg-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+/* Share button */
+#share-btn{background:#2563EB;color:#fff;border:none;border-radius:7px;padding:8px 16px;font-family:'Inter',sans-serif;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap;transition:background .15s}
+#share-btn:hover{background:#1D4ED8}
+#share-btn svg{width:14px;height:14px}
+/* Toast */
+#toast{position:fixed;bottom:24px;right:24px;background:#0F172A;color:#fff;padding:10px 18px;border-radius:8px;font-size:12px;font-family:'Inter',sans-serif;font-weight:500;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9999;display:flex;align-items:center;gap:8px}
+#toast.show{opacity:1}
+/* Presets bar */
+#presets{background:#F1F5F9;border-bottom:1px solid #E2E8F0;padding:8px 28px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#presets .preset-lbl{font-size:11px;font-weight:500;color:#64748B;margin-right:4px}
+.preset-btn{font-family:'Inter',sans-serif;font-size:11px;font-weight:500;padding:4px 12px;border-radius:20px;cursor:pointer;border:1px solid #CBD5E1;background:#fff;color:#334155;transition:all .15s;white-space:nowrap}
+.preset-btn:hover,.preset-btn.active{background:#0F172A;color:#fff;border-color:#0F172A}
+/* Setup guide */
+#guide{background:#fff;border-top:1px solid #E2E8F0;padding:20px 28px}
+#guide h3{font-size:13px;font-weight:600;margin-bottom:14px;color:#0F172A}
+.guide-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.step{background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:14px}
+.step-n{width:22px;height:22px;border-radius:50%;background:#0F172A;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.step h4{font-size:12px;font-weight:600;color:#0F172A;margin-bottom:4px}
+.step p{font-size:11px;color:#64748B;line-height:1.5}
+.step a{color:#2563EB;text-decoration:none;font-weight:500}
+.step a:hover{text-decoration:underline}
+@media(max-width:800px){#app{grid-template-columns:1fr}#left{max-height:none}}
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <div>
+    <h1>EMEA Digital-Native &amp; AI Country Investment Index</h1>
+    <p>Growth-stage scaleups · AI/GenAI · Cybersecurity · FinTech · HealthTech · 2026–2030 horizon</p>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <div class="hpills">
+      <div class="hpill"><div class="v">15</div><div class="l">Countries</div></div>
+      <div class="hpill"><div class="v">5</div><div class="l">Pillars</div></div>
+      <div class="hpill"><div class="v">30+</div><div class="l">Metrics</div></div>
+    </div>
+    <button id="share-btn" onclick="copyLink()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      Copy shareable link
+    </button>
+  </div>
+</div>
+
+<div id="ctx">
+  <span>P2 (VC depth) weighted 2× on Series B+ share</span>
+  <span>P3 applies brain-drain penalty to raw talent scores</span>
+  <span>P4 electricity cost is inverse-scored — lower = better</span>
+  <span>P5 treats EU AI Act as compliance overhead for EU members</span>
+</div>
+
+<div id="presets">
+  <span class="preset-lbl">Scenario presets:</span>
+  <button class="preset-btn active" id="pre0" onclick="applyPreset(0)">Default</button>
+  <button class="preset-btn" id="pre1" onclick="applyPreset(1)">Capital-first</button>
+  <button class="preset-btn" id="pre2" onclick="applyPreset(2)">Future AI bet</button>
+  <button class="preset-btn" id="pre3" onclick="applyPreset(3)">Talent-led</button>
+  <span style="font-size:11px;color:#94A3B8;margin-left:8px">or drag the sliders to build your own view →</span>
+</div>
+
+<div id="app">
+
+  <div id="left">
+    <div class="panel-sec">
+      <div class="sec-lbl">Pillar weights</div>
+      <div id="sliders"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px" id="legend"></div>
+    </div>
+    <div class="panel-sec" style="padding:10px 16px 6px">
+      <div class="sec-lbl">Country ranking</div>
+    </div>
+    <div id="rank-list"></div>
+  </div>
+
+  <div id="right">
+    <div id="chart-wrap">
+      <div id="chart-hdr">
+        <div>
+          <h2>Current ecosystem vs future potential</h2>
+          <p>X = P1+P2+P3 cluster · Y = P4+P5 cluster · Bubble = capital depth (P2) · Click any country</p>
+        </div>
+      </div>
+      <div class="q-labels">
+        <div class="q-label" style="background:#FEF3C7;color:#92400E">Future bets — invest now, harvest 2030</div>
+        <div class="q-label" style="background:#DCFCE7;color:#14532D">Leaders — strongest risk-adjusted returns</div>
+        <div class="q-label" style="background:#F1F5F9;color:#475569">Emerging — watch &amp; selective entry</div>
+        <div class="q-label" style="background:#EFF6FF;color:#1E40AF">Established — mature, lower upside</div>
+      </div>
+      <div id="canvas-wrap"><canvas id="qchart" aria-label="Quadrant scatter chart positioning 15 EMEA countries by current ecosystem strength vs future AI potential"></canvas></div>
+    </div>
+    <div id="detail"><div id="detail-placeholder">Click any country in the ranking or chart to see its full pillar breakdown</div></div>
+  </div>
+
+</div>
+
+<script>
+const PC=['#378ADD','#1D9E75','#BA7517','#7F77DD','#D85A30'];
+const PN=['P1 Digital-native density','P2 VC & capital depth','P3 Talent powerhouse','P4 Future AI readiness','P5 Regulatory & scale'];
+const PS=['Scaleups + unicorns per capita · conversion rate · AI-native share · tech % GDP · exit quality',
+          'VC per capita · Series B+ share (2×) · Tier-1 VC presence · domestic/intl ratio · sovereign CVC',
+          'AI/ML engineers per capita · STEM grads · top-200 unis · intl talent attraction · brain-drain penalty',
+          'Data center MW per capita · electricity cost⁻¹ · hyperscaler regions · AI strategy maturity · grid/renewable',
+          'AI regulatory environment · company formation speed · tech visa time · IP strength · R&D credits · market access'];
+const DW=[20,25,20,20,15];
+const RC={MENA:'#D85A30',Nordic:'#1D9E75','E. Europe':'#7F77DD','W. Europe':'#378ADD'};
+
+const C=[
+  {n:'Israel',       ab:'IL', r:'MENA',     p:[10,9,10,8,8],
+   str:'Highest AI output per capita in EMEA. Military-grade talent factory via Unit 8200. Deep US VC integration.',
+   risk:'Geopolitical premium on all cross-border activity. Small domestic market forces global-from-day-one.',
+   kpi:['~10 unicorns/M pop — #1 globally. Waze, Mobileye, monday.com, CyberArk, Wix',
+        '$8–10B VC/yr, highest per capita EMEA. Sequoia, a16z, Tiger Global structurally embedded',
+        'Unit 8200 pipeline. Technion, Weizmann, Hebrew U. ~18 AI/ML engineers per 10K workers',
+        'NVIDIA national compute cluster. AWS/Azure/GCP in-country. ~$0.09/kWh industrial power',
+        'Non-EU: zero EU AI Act overhead. IIA R&D grants. US–Israel FTA = direct US market access']},
+  {n:'United Kingdom',ab:'UK', r:'W. Europe',p:[9,10,9,8,9],
+   str:'Deepest capital market in EMEA. Best global talent magnet. Regulatory freedom post-Brexit.',
+   risk:'EU market access friction post-Brexit. London talent cost inflation. Sterling/USD volatility.',
+   kpi:['Deepmind, Wayve, Monzo, Revolut — London = #3 global startup hub after SF + NYC',
+        '~$20B+ VC/yr, largest in Europe. Sequoia EU, Index, Balderton, Atomico all HQ\'d here',
+        'Oxbridge, Imperial, UCL, Edinburgh. Global Talent Visa = #1 EMEA talent magnet',
+        'AI Safety Institute active. 2nd largest EU DC market. All hyperscalers present',
+        'Post-Brexit: lighter AI regulation. SEIS/EIS investor tax relief. Global Talent Visa fast-track']},
+  {n:'France',        ab:'FR', r:'W. Europe',p:[8,8,8,9,6],
+   str:'Nuclear grid = structural AI compute cost advantage. Mistral proves world-class GenAI output.',
+   risk:'French administrative complexity slows ops. Employment law makes restructuring expensive.',
+   kpi:['Mistral AI, BlaBlaCar, Contentsquare, Alan. Station F = world\'s largest startup campus',
+        '~$8B VC/yr. BPI France sovereign anchor. Accel + General Catalyst now Paris-resident',
+        'ENS, Polytechnique, INRIA. France #2 globally for Fields Medal density',
+        'Nuclear power: ~$0.05/kWh industrial — lowest in EMEA. Microsoft €4B DC commitment',
+        'CIR: 30% R&D tax credit. EU single market member. French bureaucracy is real friction']},
+  {n:'Sweden',        ab:'SE', r:'Nordic',   p:[8,7,8,7,8],
+   str:'Per-capita scaleup density rivals Israel. World-class domestic VCs. Renewable energy compute advantage.',
+   risk:'Small domestic market limits B2B sales proof. Krona volatility vs USD fundraising.',
+   kpi:['Spotify, Klarna, King, iZettle. Highest scaleup density per capita in continental EU',
+        '~$4B VC/yr. EQT, Northzone, Creandum world-class local VCs. Sequoia + Tiger Global active',
+        'KTH, Chalmers, Lund. Strong AI/ML density. EU freedom of movement advantage',
+        '>95% renewable energy. Competitive power costs. Nordic climate = natural server cooling',
+        'EU member. Fast company formation. Flexible labor law vs French/German peers']},
+  {n:'Germany',       ab:'DE', r:'W. Europe',p:[7,8,8,7,6],
+   str:'Largest STEM talent pool in Europe. Deep B2B enterprise market as first customer. Strong VC infrastructure.',
+   risk:'Administrative + employment law complexity slows scaling. Highest EU AI Act compliance burden.',
+   kpi:['Celonis, N26, Personio, Aleph Alpha. SAP ecosystem = B2B SaaS launch platform',
+        '~$7–8B VC/yr. HV Capital, Earlybird, Point Nine established. #3 EMEA by VC volume',
+        'TU Munich, TU Berlin, KIT. Largest absolute STEM pool in continental Europe',
+        'Frankfurt = EU financial internet backbone. All hyperscalers. ~$0.10–0.12/kWh',
+        'GmbH: 3–4 weeks incorporation. Chancenkarte 2024 visa reform. EU AI Act full load']},
+  {n:'Estonia',       ab:'EE', r:'E. Europe',p:[8,4,7,8,10],
+   str:'World\'s fastest company formation. Proven per-capita unicorn engine. Full EU access without German/French bureaucracy.',
+   risk:'Growth-stage capital is thin — Series B+ rounds require relocating to London or Stockholm.',
+   kpi:['Wise, Bolt, Pipedrive, Skype. ~7 unicorns/M pop — rivals Tier-1 US cities per capita',
+        '~$300M domestic VC. Karma VC, Tera Ventures. Bridges to Nordic and EU capital',
+        'Highest CS grads per capita in EU. Tartu University strong. Retention improving',
+        'X-Road national data infrastructure. World-class e-government = AI deployment sandbox',
+        'e-Residency: company in 15 minutes. EU + Schengen. Digital ID global standard']},
+  {n:'Netherlands',   ab:'NL', r:'W. Europe',p:[7,7,7,7,7],
+   str:'EMEA\'s most international city. AMS-IX backbone advantage. Innovation Box IP tax regime is best in EU.',
+   risk:'Medium capital depth limits late-stage local rounds. High Amsterdam cost of living.',
+   kpi:['Adyen, Booking.com, Mollie, Messagebird. Amsterdam = EU\'s most international startup city',
+        '~$3–4B VC/yr. Peak Capital, Newion, Inkef. Accel + General Catalyst active',
+        'TU Delft, Eindhoven. #1 English proficiency in continental EU. Very low brain drain',
+        'AMS-IX = world\'s largest internet exchange. Major DC hub. All hyperscalers',
+        'EU member. BV structure fast. Innovation Box: 9% effective IP income tax']},
+  {n:'Switzerland',   ab:'CH', r:'W. Europe',p:[6,7,8,7,7],
+   str:'ETH/EPFL = best AI research concentration in continental Europe. Non-EU regulatory freedom.',
+   risk:'Small VC market; growth-stage rounds require moving to UK or US. CHF strength inflates exports.',
+   kpi:['Logitech, Sophia Genetics, u-blox. Strong deep tech + medtech clusters',
+        '~$2–3B VC/yr. Private banking crossover fills Series A/B. Earlybird active',
+        'ETH Zurich + EPFL — arguably #1 AI research density per institution in EMEA',
+        'Hydro + nuclear mix. Competitive power. Zurich emerging as EU AI compute hub',
+        'Non-EU: no EU AI Act overhead. Fast company formation. World-leading IP court']},
+  {n:'UAE',           ab:'AE', r:'MENA',     p:[4,7,4,10,9],
+   str:'Lowest compute costs in EMEA. Fastest company formation + visa processing. Sovereign capital at scale.',
+   risk:'Talent is 85% imported — ecosystem culture is shallow. Exit routes limited to regional/strategic buyers.',
+   kpi:['Careem (Uber acq), Noon, G42 spinouts. AI-native ecosystem building fast from low base',
+        'Mubadala, ADQ, MEVP. Sovereign wealth = real growth-stage capital at scale',
+        'MBZUAI fastest-growing AI university globally (founded 2019). 85% imported tech talent',
+        'G42 + NVIDIA compute cluster. ~$0.03–0.05/kWh — cheapest in EMEA. 10+ hyperscaler regions',
+        'ADGM: company in 24–48hrs. Golden Visa: 2-week processing. Zero corporate tax']},
+  {n:'Denmark',       ab:'DK', r:'Nordic',   p:[6,6,7,7,8],
+   str:'Highest English proficiency in continental EU. Flexicurity = fastest legal hiring/restructuring in the EU.',
+   risk:'Small capital pool forces growth-stage abroad early. High Copenhagen salary expectations.',
+   kpi:['Unity, Trustpilot, Pleo, Templafy. Strong B2B SaaS foundation; gaming heritage',
+        '~$1.5–2B VC/yr. Seed Capital, Preseed Ventures. Innovation Fund Denmark active',
+        'DTU world-class. Highest English proficiency in continental EU. Very low brain drain',
+        '>80% wind power. Microsoft + Google DC investments announced',
+        'EU member. Flexicurity: most flexible labor market in EU. Fast ApS company formation']},
+  {n:'Finland',       ab:'FI', r:'Nordic',   p:[6,5,8,7,7],
+   str:'World-class AI research per capita. Climate = free data center cooling advantage.',
+   risk:'Smallest capital pool in Nordics. Finnish language creates soft barrier for international talent.',
+   kpi:['Nokia spinout ecosystem, Wolt, Supercell, Varjo. Gaming + deeptech DNA',
+        '~$1–1.5B VC/yr. Maki.vc, Inventure. Business Finland R&D grants active',
+        'Aalto University world-class AI. Highest STEM % of population in Nordics',
+        'Climate = natural server cooling. >80% hydro + nuclear. Competitive power costs',
+        'EU member. Fast Oy formation. Strong IP via Aalto commercialisation program']},
+  {n:'Ireland',       ab:'IE', r:'W. Europe',p:[5,5,6,6,8],
+   str:'12.5% corporate tax + EU membership = optimal IP holding jurisdiction. English-language US market gateway.',
+   risk:'Native scaleup production thin vs infrastructure. DC power moratorium is existential P4 risk.',
+   kpi:['Stripe, Intercom, Teamwork. MNC HQ hub (Apple, Google, Meta EU) creates spinout founders',
+        '~$1–1.5B native VC. Frontline Ventures. Enterprise Ireland strong early, weak growth-stage',
+        'Trinity, UCD solid but not elite AI. English language = structural US market access',
+        '25% of EU data center capacity. BUT power grid strain and DC moratoriums flagged',
+        'EU member. 12.5% corp tax. Knowledge Development Box: 6.25% IP tax rate']},
+  {n:'Spain',         ab:'ES', r:'W. Europe',p:[5,5,5,6,6],
+   str:'Growing dual-hub model (Barcelona + Madrid). Solar power compute edge. Beckham Law competitive for AI talent.',
+   risk:'Labor law rigidity slows team scaling. Thin late-stage capital forces Series B abroad early.',
+   kpi:['Cabify, Factorial, Flywire, Typeform, TravelPerk. Dual-hub Barcelona + Madrid growing',
+        '~$2–3B VC/yr. Kibo Ventures, Nauta Capital. Telefónica + BBVA CVC active',
+        'Moderate AI density. Some brain drain to UK/Amsterdam. Beckham Law for foreign talent',
+        'Growing DC investment. Solar power advantage in Iberia. Hyperscalers expanding',
+        'EU member. Digital Nomad Visa + Beckham Law. Labor law still rigid vs Nordics']},
+  {n:'Poland',        ab:'PL', r:'E. Europe',p:[4,4,7,6,5],
+   str:'Large absolute SWE talent pool at competitive cost. Strong deep tech tradition. EU access + Eastern cost base.',
+   risk:'Severe brain drain distorts talent metrics. Coal grid = ESG friction. Thin local VC.',
+   kpi:['Allegro, DocPlanner, Brainly, Infermedica. Strong deep tech + gaming heritage',
+        '~$700M–1B VC/yr. OTB Ventures, Inovo. EU structural funds supplement early-stage',
+        'Large absolute SWE pool. Warsaw TU solid. BUT 30–40% of top devs work in UK/DE/NL',
+        'Growing Warsaw DC corridor. Coal-heavy grid = ESG flag. EU AI Act full compliance',
+        'EU member. Improving company formation. Complex labor law. IP enforcement patchy']},
+  {n:'Saudi Arabia',  ab:'SA', r:'MENA',     p:[2,6,3,8,5],
+   str:'Lowest electricity costs globally = structural AI training advantage. PIF sovereign capital at massive scale.',
+   risk:'Ecosystem is sovereign-capital-driven — independent tech culture nascent. Saudization creates friction.',
+   kpi:['Jahez, Tamara, Sary. Nascent AI-native startup cohort. STV building scaleup pipeline',
+        'PIF >$700B AUM. STV + Wa\'ed Ventures. Sovereign dominates; independent VC shallow',
+        'KAUST world-class but isolated. 80% imported tech talent. Saudization friction',
+        'NEOM compute cluster planned. ~$0.02–0.04/kWh — globally cheapest. AWS/GCP/Azure committing',
+        'MISA: 100% foreign ownership now permitted. Non-EU: no AI Act. IP framework improving']},
+];
+
+let selIdx=0, chart=null;
+
+// ── Scenario presets ─────────────────────────────────────────────
+const PRESETS=[
+  {name:'Default',        w:[20,25,20,20,15]},
+  {name:'Capital-first',  w:[15,35,20,15,15]},
+  {name:'Future AI bet',  w:[15,20,15,35,15]},
+  {name:'Talent-led',     w:[15,20,35,15,15]},
+];
+
+function applyPreset(idx){
+  PRESETS[idx].w.forEach((v,i)=>document.getElementById('ws'+i).value=v);
+  document.querySelectorAll('.preset-btn').forEach((b,i)=>b.classList.toggle('active',i===idx));
+  upd();
+  showToast('Preset: '+PRESETS[idx].name);
+}
+
+// ── Toast ────────────────────────────────────────────────────────
+let toastTimer=null;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  document.getElementById('toast-msg').textContent=msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// ── URL state ────────────────────────────────────────────────────
+function saveToURL(){
+  const w=[0,1,2,3,4].map(i=>document.getElementById('ws'+i).value).join(',');
+  const sc=calc();
+  const co=sc[selIdx]?.ab||'IL';
+  const h='w='+w+'&c='+co;
+  history.replaceState(null,'','#'+h);
+}
+
+function loadFromURL(){
+  const hash=window.location.hash.slice(1);
+  if(!hash)return;
+  try{
+    const p=new URLSearchParams(hash);
+    const w=p.get('w');
+    if(w){
+      w.split(',').forEach((v,i)=>{
+        const el=document.getElementById('ws'+i);
+        if(el)el.value=+v;
+      });
+      // Deactivate all preset buttons since custom weights are loaded
+      document.querySelectorAll('.preset-btn').forEach(b=>b.classList.remove('active'));
+    }
+    const co=p.get('c');
+    if(co){
+      // Will be resolved after first calc()
+      window._pendingCountry=co;
+    }
+  }catch(e){}
+}
+
+function copyLink(){
+  saveToURL();
+  const url=window.location.href;
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(()=>showToast('Shareable link copied — paste in Slack, Drive or email'));
+  }else{
+    // Fallback for local file
+    const ta=document.createElement('textarea');
+    ta.value=url;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');showToast('Shareable link copied');}
+    catch{showToast('Copy the URL from your address bar');}
+    document.body.removeChild(ta);
+  }
+}
+
+// ── Weight helpers ────────────────────────────────────────────────
+function gW(){
+  const r=DW.map((_,i)=>+document.getElementById('ws'+i).value);
+  const s=r.reduce((a,b)=>a+b,0);
+  return r.map(v=>v/s);
+}
+
+function calc(){
+  const W=gW();
+  return C.map((c,oi)=>{
+    const fin=+(c.p.reduce((t,v,i)=>t+v*W[i],0)*10).toFixed(1);
+    const seg=c.p.map((v,i)=>+(v*W[i]*10).toFixed(1));
+    const cw=W[0]+W[1]+W[2], fw=W[3]+W[4];
+    const cx=+(((c.p[0]*W[0]+c.p[1]*W[1]+c.p[2]*W[2])/cw)*10).toFixed(1);
+    const cy=+(((c.p[3]*W[3]+c.p[4]*W[4])/fw)*10).toFixed(1);
+    return{...c,oi,fin,seg,cx,cy};
+  }).sort((a,b)=>b.fin-a.fin);
+}
+
+function initSliders(){
+  document.getElementById('sliders').innerHTML=DW.map((w,i)=>`
+    <div class="sl-row">
+      <span class="sl-dot" style="background:${PC[i]}"></span>
+      <span class="sl-name">${PN[i].split(' ').slice(0,3).join(' ')}</span>
+      <input type="range" id="ws${i}" min="5" max="50" value="${w}" step="1" oninput="onSlider()">
+      <span class="sl-pct" id="wl${i}">${w}%</span>
+    </div>`).join('');
+  document.getElementById('legend').innerHTML=Object.entries(RC).map(([r,c])=>`
+    <div class="leg-item"><span class="leg-dot" style="background:${c}"></span>${r}</div>`).join('');
+}
+
+function onSlider(){
+  // Deactivate preset buttons when user manually drags
+  document.querySelectorAll('.preset-btn').forEach(b=>b.classList.remove('active'));
+  upd();
+}
+
+function updL(){
+  const r=DW.map((_,i)=>+document.getElementById('ws'+i).value);
+  const s=r.reduce((a,b)=>a+b,0);
+  r.forEach((v,i)=>document.getElementById('wl'+i).textContent=Math.round(v/s*100)+'%');
+}
+
+function renderRanking(){
+  const sc=calc();
+  document.getElementById('rank-list').innerHTML=sc.map((c,rank)=>{
+    const col=RC[c.r];
+    return`<div class="rrow${rank===selIdx?' sel':''}" onclick="pick(${rank},true)">
+      <span class="rn${rank<3?' top':''}">${rank+1}</span>
+      <span class="rc">${c.n}</span>
+      <span class="rtag" style="background:${col}18;color:${col}">${c.r.replace('W. Europe','W.EU').replace('E. Europe','E.EU')}</span>
+      <div class="bw">${c.seg.map((v,i)=>`<div class="bs" style="width:${v}%;background:${PC[i]}"></div>`).join('')}</div>
+      <span class="rs">${Math.round(c.fin)}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderChart(){
+  const sc=calc();
+  if(chart)chart.destroy();
+  const isDark=false;
+  const gridC='rgba(0,0,0,0.06)';
+  const textC='#64748B';
+
+  const customPlugin={
+    id:'labels',
+    afterDatasetsDraw(ch){
+      const ctx=ch.ctx;
+      ctx.save();
+      // Quadrant backgrounds
+      const xa=ch.scales.x.getPixelForValue(50);
+      const ya=ch.scales.y.getPixelForValue(50);
+      const {left,right,top,bottom}=ch.chartArea;
+      const qColors=[
+        {x:left,y:top,w:xa-left,h:ya-top,c:'rgba(254,243,199,0.35)'},        // top-left: future bets
+        {x:xa,y:top,w:right-xa,h:ya-top,c:'rgba(220,252,231,0.35)'},          // top-right: leaders
+        {x:left,y:ya,w:xa-left,h:bottom-ya,c:'rgba(241,245,249,0.5)'},        // bottom-left: emerging
+        {x:xa,y:ya,w:right-xa,h:bottom-ya,c:'rgba(239,246,255,0.35)'},        // bottom-right: established
+      ];
+      qColors.forEach(q=>{ctx.fillStyle=q.c;ctx.fillRect(q.x,q.y,q.w,q.h);});
+      // Quadrant dividers
+      ctx.strokeStyle='rgba(0,0,0,0.12)';ctx.lineWidth=1;ctx.setLineDash([4,3]);
+      ctx.beginPath();ctx.moveTo(xa,top);ctx.lineTo(xa,bottom);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(left,ya);ctx.lineTo(right,ya);ctx.stroke();
+      ctx.setLineDash([]);
+      // Country labels
+      ch.data.datasets[0].data.forEach((pt,i)=>{
+        const meta=ch.getDatasetMeta(0).data[i];
+        const px=meta.x,py=meta.y;
+        ctx.font='600 10px Inter,sans-serif';
+        ctx.fillStyle='#0F172A';
+        ctx.textAlign='left';
+        ctx.fillText(pt.ab,px+pt.r+2,py-3);
+      });
+      ctx.restore();
+    }
+  };
+
+  chart=new Chart(document.getElementById('qchart'),{
+    type:'bubble',
+    plugins:[customPlugin],
+    data:{datasets:[{
+      label:'Countries',
+      data:sc.map(c=>({x:c.cx,y:c.cy,r:Math.max(6,c.p[1]*2.5),ab:c.ab,n:c.n,fin:Math.round(c.fin)})),
+      backgroundColor:sc.map(c=>RC[c.r]+'88'),
+      borderColor:sc.map(c=>RC[c.r]),
+      borderWidth:1.5,
+      hoverBorderWidth:2.5
+    }]},
+    options:{
+      responsive:true,maintainAspectRatio:true,
+      animation:{duration:300},
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{
+          label:d=>`${d.raw.n}  |  Current: ${d.raw.x}  ·  Future: ${d.raw.y}  ·  Score: ${d.raw.fin}`
+        }}
+      },
+      onClick(e,els){
+        if(els.length){
+          const clickedCountry=sc[els[0].index];
+          const rank=sc.findIndex(c=>c.n===clickedCountry.n);
+          pick(rank,false);
+        }
+      },
+      scales:{
+        x:{min:20,max:100,
+          title:{display:true,text:'Current ecosystem strength (P1 + P2 + P3)',color:textC,font:{size:11,family:'Inter'}},
+          grid:{color:gridC},ticks:{color:textC,font:{size:10,family:'Inter'}}},
+        y:{min:20,max:100,
+          title:{display:true,text:'Future AI & scale potential (P4 + P5)',color:textC,font:{size:11,family:'Inter'}},
+          grid:{color:gridC},ticks:{color:textC,font:{size:10,family:'Inter'}}}
+      }
+    }
+  });
+}
+
+function renderDetail(){
+  const sc=calc();
+  const c=sc[selIdx];
+  const W=gW();
+  document.getElementById('detail').innerHTML=`
+    <div class="d-hdr">
+      <div>
+        <div class="d-name">${c.n} <span class="rtag" style="background:${RC[c.r]}18;color:${RC[c.r]};font-size:11px">${c.r}</span></div>
+        <div style="font-size:12px;color:#64748B;margin-top:3px">Rank #${selIdx+1} of 15 · ${selIdx<=2?'Core investment market':selIdx<=7?'Growth investment market':selIdx<=11?'Selective investment':'Monitor'}</div>
+      </div>
+      <div>
+        <div class="d-score-big" style="color:${selIdx<=2?'#059669':selIdx<=7?'#2563EB':'#64748B'}">${Math.round(c.fin)}</div>
+        <div class="d-score-lbl">composite / 100</div>
+      </div>
+    </div>
+    <div style="margin-bottom:14px">
+      ${c.p.map((v,i)=>`
+        <div class="p-row">
+          <span class="p-score" style="color:${PC[i]}">${v}/10</span>
+          <span class="p-name">${PN[i]}</span>
+          <div class="p-bar-wrap"><div class="p-bar" style="width:${v*10}%;background:${PC[i]}"></div></div>
+          <span class="p-contrib">contrib: ${c.seg[i].toFixed(1)}</span>
+        </div>
+        <div style="font-size:11px;color:#64748B;margin:-5px 0 8px 112px;line-height:1.4;display:flex;gap:5px;align-items:flex-start">
+          <span style="color:${PC[i]};font-size:9px;flex-shrink:0;margin-top:2px">▸</span>${c.kpi[i]}
+        </div>`).join('')}
+    </div>
+    <div class="d-grid">
+      <div class="d-card"><strong>Strengths</strong>${c.str}</div>
+      <div class="d-card"><strong>Watch risks</strong>${c.risk}</div>
+    </div>`;
+}
+
+function pick(rank,scrollToTop){
+  selIdx=rank;
+  document.querySelectorAll('.rrow').forEach((r,i)=>r.classList.toggle('sel',i===rank));
+  renderDetail();
+  saveToURL();
+  if(scrollToTop)document.getElementById('detail').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function upd(){
+  updL();
+  renderRanking();
+  renderChart();
+  renderDetail();
+  saveToURL();
+}
+
+initSliders();
+loadFromURL();
+updL();
+// Initial render
+const sc0=calc();
+if(window._pendingCountry){
+  const idx=sc0.findIndex(c=>c.ab===window._pendingCountry);
+  if(idx>=0)selIdx=idx;
+  delete window._pendingCountry;
+}
+renderRanking();
+renderChart();
+renderDetail();
+</script>
+<!-- Setup guide -->
+<div id="guide">
+  <h3>How to share with your team via Google Drive</h3>
+  <div class="guide-steps">
+    <div class="step"><div class="step-n">1</div><h4>Upload once to Drive</h4><p>Add this HTML file to a shared Google Drive folder. Everyone with access can download and open it locally — no install needed.</p></div>
+    <div class="step"><div class="step-n">2</div><h4>Adjust &amp; copy your link</h4><p>Set your weights and selected country, then click <strong>Copy shareable link</strong>. The URL encodes your exact view including all pillar weights.</p></div>
+    <div class="step"><div class="step-n">3</div><h4>Share the link</h4><p>Paste the link in a Drive comment, Slack, or email. Anyone who opens the file with that URL sees exactly your configuration — weights and country pre-loaded.</p></div>
+    <div class="step"><div class="step-n">4</div><h4>Or host it (30 seconds)</h4><p>Drag the file to <a href="https://app.netlify.com/drop" target="_blank">app.netlify.com/drop</a> for a permanent URL your whole team can bookmark — no account needed. Free forever.</p></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="toast-msg">Shareable link copied</span>
+</div>
+
+</body>
+</html>
